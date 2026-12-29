@@ -127,7 +127,7 @@ fn poisson() -> (Config, EquationsEnumConfig, VariablesEnumConfig) {
             grid::VariablesExtracted::All,
             OutputControl::new(true, true, Frequency::Iteration(1)),
         )),
-        OutputConfig::Plot(plot::PlotPostprocConfig::new("plots".to_owned(), plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()), dump, plot::VariablesExtracted::All, OutputControl::new(true, true, Frequency::Iteration(1)), None))
+        OutputConfig::Plot(plot::PlotPostprocConfig::new("plots".to_owned(), plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()), dump, plot::VariablesExtracted::All, OutputControl::new(true, true, Frequency::None), None))
     ];
 
     let schemes = EquationsEnumConfig {};

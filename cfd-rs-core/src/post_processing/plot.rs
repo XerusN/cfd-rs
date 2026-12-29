@@ -18,7 +18,7 @@ use plotters::{
     coord::Shift,
     drawing::{DrawingArea, IntoDrawingArea},
     element::Polygon,
-    style::{colors::colormaps::ViridisRGB, RGBColor, WHITE},
+    style::{IntoTextStyle, RGBColor, WHITE, colors::colormaps::ViridisRGB},
 };
 use serde::de::value;
 
@@ -27,6 +27,13 @@ use crate::finite_volume::{
     fields::Field,
     solvers::SolverCore,
 };
+
+static FONT: &str = "sans-serif";
+const TITLE_FONT_SIZE: u32 = 100;
+const SUB_TITLE_FONT_SIZE: u32 = 80;
+const LABEL_FONT_SIZE: u32 = 20;
+const MARGIN: u32 = 5;
+
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum VariablesExtracted {
@@ -250,20 +257,6 @@ fn plot_var_2d<M: MeshCore>(
     limits: Option<()>,
     config: &Plane2DConfig,
 ) {
-    let root = BitMapBackend::new(path, (1920, 1080)).into_drawing_area();
-
-    root.fill(&WHITE).unwrap();
-    let root = root.titled(title, ("sans-serif", 100)).unwrap();
-
-    let roots = match var.dim() {
-        Dimension::Scalar => vec![root],
-        Dimension::Vector2 => {
-            let (left, temp) = root.split_horizontally(640);
-            let (middle, right) = temp.split_horizontally(640);
-            vec![left, middle, right]
-        }
-    };
-
     let bounding_box = solver_core.mesh().bounding_box();
     // root.split_evenly(_);
     let x_limits = (
@@ -286,6 +279,53 @@ fn plot_var_2d<M: MeshCore>(
             Some(lim) => lim,
         },
     );
+    
+    let ratio_y_x = (y_limits.1 - y_limits.0)/(x_limits.1 - x_limits.0);
+    
+    let root = BitMapBackend::new(path, (1920, 1080)).into_drawing_area();
+
+    root.fill(&WHITE).unwrap();
+    let root = root.titled(title, (FONT, TITLE_FONT_SIZE)).unwrap();
+    // let root = root.shrink(root.get_base_pixel(), dimension);
+
+    let mut roots = match var.dim() {
+        Dimension::Scalar => vec![root],
+        Dimension::Vector2 => {
+            // let (left, temp) = root.split_horizontally(640);
+            // let (middle, right) = temp.split_horizontally(640);
+            // vec![left, middle, right]
+            root.split_evenly((1, 3))
+        }
+    };
+    
+    let sub_title_size = if roots.len() > 1 {
+        roots[0].estimate_text_size("Magnitude (L2)", &(FONT, SUB_TITLE_FONT_SIZE).into_text_style(&roots[0])).unwrap()
+    } else {
+        (0, 0)
+    };
+    
+    if roots.len() > 1 {
+        for i in 0..roots.len() {
+            let root = &roots[i];
+            let old_base = root.get_base_pixel();
+            let old_dim = root.dim_in_pixel();
+            
+            let new_upper_left = if ratio_y_x <= 1. {
+                (old_base.0, old_base.1)
+            } else {
+                (old_base.0 + (old_dim.1 as i32 - sub_title_size.1 as i32)/2, old_base.1)
+            };
+            let new_dim = if ratio_y_x <= 1. {
+                (old_dim.0, ((old_dim.0 as i32 - MARGIN as i32 *2) as f64 *ratio_y_x) as u32 + MARGIN*2)
+            } else {
+                (((old_dim.1 as i32 - MARGIN as i32 *2 - sub_title_size.1 as i32) as f64 /ratio_y_x) as u32 + MARGIN*2, old_dim.1)
+            };
+            roots[i] = roots[i].clone().shrink(new_upper_left, new_dim);
+        }
+    }
+    
+
+    
 
     // let limits = (
     //     match limits.0 {
@@ -362,8 +402,8 @@ fn plot_field<M: MeshCore>(
     };
 
     let mut chart = ChartBuilder::on(&plot_root)
-        .caption(title, ("sans-serif", 80))
-        .margin(5)
+        .caption(title, (FONT, SUB_TITLE_FONT_SIZE))
+        .margin(40)
         .x_label_area_size(40)
         .y_label_area_size(40)
         .build_cartesian_2d(x_limits.0..x_limits.1, y_limits.0..y_limits.1)
@@ -371,12 +411,12 @@ fn plot_field<M: MeshCore>(
 
     chart
         .configure_mesh()
-        .x_labels(5)
-        .y_labels(5)
+        .x_labels(10)
+        .y_labels(10)
         .max_light_lines(4)
-        .x_label_offset(35)
-        .y_label_offset(25)
-        .label_style(("sans-serif", 20))
+        .x_label_offset(0)
+        .y_label_offset(0)
+        .label_style((FONT, LABEL_FONT_SIZE))
         .draw()
         .unwrap();
     
