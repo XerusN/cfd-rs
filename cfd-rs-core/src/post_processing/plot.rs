@@ -22,24 +22,17 @@ use plotters::{
 };
 use serde::de::value;
 
-use crate::finite_volume::{
+use crate::{finite_volume::{
     equation::variables::{ControlVolumeType, Dimension, Variable},
     fields::Field,
     solvers::SolverCore,
-};
+}, post_processing::grid::{VariablesExtracted, export_cell_centered}};
 
 static FONT: &str = "sans-serif";
 const TITLE_FONT_SIZE: u32 = 100;
 const SUB_TITLE_FONT_SIZE: u32 = 80;
 const LABEL_FONT_SIZE: u32 = 20;
 const MARGIN: u32 = 5;
-
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum VariablesExtracted {
-    Some(Vec<Variable>),
-    All,
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlotPostprocType {
@@ -156,19 +149,6 @@ impl PlotPostprocConfig {
 
         
 
-        let output_vars = match self.variables() {
-            VariablesExtracted::All => core.fields_list(),
-            VariablesExtracted::Some(vars) => {
-                let mut temp = vec![];
-                for var in core.fields_list() {
-                    if vars.contains(var) {
-                        temp.push(var);
-                    }
-                }
-                temp
-            }
-        };
-
         let directory = self
             .directory()
             .join(PathBuf::from(format!("{}", &self.name())));
@@ -183,16 +163,13 @@ impl PlotPostprocConfig {
             },
         }
         
+        debug!("Output of {:?} in {:?}", self.name(), directory);
         
         debug!("Output of {:?} in {:?}", self.name(), directory);
 
         match self.postproc_type() {
             PlotPostprocType::Plane2D(config) => {
-                for var in output_vars {
-                    let path =
-                        directory.join(PathBuf::from(format!("{}_{:06}.jpeg", var.name(), count)));
-                    plot_var_2d(core, &path, var.name(), var, None, config)
-                }
+                plot_2d(core, self.variables(), None, config, &directory, count)
             }
         }
 
@@ -249,141 +226,37 @@ impl PlotPostprocConfig {
     }
 }
 
-fn plot_var_2d<M: MeshCore>(
+fn plot_2d<M: MeshCore>(
     solver_core: &SolverCore<M>,
-    path: &Path,
-    title: &str,
-    var: &Variable,
+    vars: &VariablesExtracted,
     limits: Option<()>,
     config: &Plane2DConfig,
+    directory: &Path,
+    count: usize,
 ) {
-    let bounding_box = solver_core.mesh().bounding_box();
-    // root.split_evenly(_);
-    let x_limits = (
-        match config.x_limits.0 {
-            None => bounding_box.0.x,
-            Some(lim) => lim,
-        },
-        match config.x_limits.1 {
-            None => bounding_box.1.x,
-            Some(lim) => lim,
-        },
-    );
-    let y_limits = (
-        match config.y_limits.0 {
-            None => bounding_box.0.y,
-            Some(lim) => lim,
-        },
-        match config.y_limits.1 {
-            None => bounding_box.1.y,
-            Some(lim) => lim,
-        },
-    );
     
-    let ratio_y_x = (y_limits.1 - y_limits.0)/(x_limits.1 - x_limits.0);
-    
-    let root = BitMapBackend::new(path, (1920, 1080)).into_drawing_area();
-
-    root.fill(&WHITE).unwrap();
-    let root = root.titled(title, (FONT, TITLE_FONT_SIZE)).unwrap();
-    // let root = root.shrink(root.get_base_pixel(), dimension);
-
-    let mut roots = match var.dim() {
-        Dimension::Scalar => vec![root],
-        Dimension::Vector2 => {
-            // let (left, temp) = root.split_horizontally(640);
-            // let (middle, right) = temp.split_horizontally(640);
-            // vec![left, middle, right]
-            root.split_evenly((1, 3))
-        }
-    };
-    
-    let sub_title_size = if roots.len() > 1 {
-        roots[0].estimate_text_size("Magnitude (L2)", &(FONT, SUB_TITLE_FONT_SIZE).into_text_style(&roots[0])).unwrap()
-    } else {
-        (0, 0)
-    };
-    
-    if roots.len() > 1 {
-        for i in 0..roots.len() {
-            let root = &roots[i];
-            let old_base = root.get_base_pixel();
-            let old_dim = root.dim_in_pixel();
-            
-            let new_upper_left = if ratio_y_x <= 1. {
-                (old_base.0, old_base.1)
-            } else {
-                (old_base.0 + (old_dim.1 as i32 - sub_title_size.1 as i32)/2, old_base.1)
-            };
-            let new_dim = if ratio_y_x <= 1. {
-                (old_dim.0, ((old_dim.0 as i32 - MARGIN as i32 *2) as f64 *ratio_y_x) as u32 + MARGIN*2)
-            } else {
-                (((old_dim.1 as i32 - MARGIN as i32 *2 - sub_title_size.1 as i32) as f64 /ratio_y_x) as u32 + MARGIN*2, old_dim.1)
-            };
-            roots[i] = roots[i].clone().shrink(new_upper_left, new_dim);
-        }
-    }
-    
-
-    
-
-    // let limits = (
-    //     match limits.0 {
-    //         None => values.min(),
-    //         Some(lim) => lim,
-    //     },
-    //     match limits.1 {
-    //         None => values.max(),
-    //         Some(lim) => lim,
-    //     }
-    // );
-    let field = solver_core.field(var).unwrap();
-    match field.deref() {
-        Field::Scalar(scalar_field, _) => {
-            let values = scalar_field.values();
-            let limits = (values.min(), values.max());
-
-            plot_field(
-                &roots[0],
-                solver_core.mesh(),
-                values,
-                limits,
-                var.cvt(),
-                x_limits,
-                y_limits,
-                None,
-            );
-        }
-        Field::Vector2(vector_field, _) => {
-            for i in 0..3 {
-                let values = match i {
-                    0 => vector_field.x.values(),
-                    1 => vector_field.y.values(),
-                    2 => {
-                        &vector_field.compute_mag()
-                    }
-                    _ => panic!("Should never happen"),
-                };
-                let title = match i {
-                    0 => "X Component",
-                    1 => "Y Component",
-                    2 => "Magnitude (L2)",
-                    _ => panic!("Should never happen"),
-                };
-                let limits = (values.min(), values.max());
-                plot_field(
-                    &roots[i],
-                    solver_core.mesh(),
-                    values,
-                    limits,
-                    var.cvt(),
-                    x_limits,
-                    y_limits,
-                    Some(title),
-                )
+    let output_vars = match vars {
+        VariablesExtracted::All => solver_core.fields_list(),
+        VariablesExtracted::Some(vars) => {
+            let mut temp = vec![];
+            for var in solver_core.fields_list() {
+                if vars.contains(var) {
+                    temp.push(var);
+                }
             }
+            temp
+        },
+        VariablesExtracted::None => {
+            panic!("No variables for PlotPostprocType::Plane2D");
         }
     };
+    
+    let temp_file = directory.join(PathBuf::from(format!("temp_plot_grid.vtu")));
+    export_cell_centered(solver_core, &temp_file, vars).unwrap();
+    
+    for var in vars {
+        let path = directory.join(PathBuf::from(format!("{}_{:06}.jpeg", var.name(), count)));
+    }
 }
 
 fn plot_field<M: MeshCore>(
@@ -396,63 +269,5 @@ fn plot_field<M: MeshCore>(
     y_limits: (f64, f64),
     title: Option<&str>,
 ) {
-    let title = match title {
-        None => "",
-        Some(s) => s,
-    };
-
-    let mut chart = ChartBuilder::on(&plot_root)
-        .caption(title, (FONT, SUB_TITLE_FONT_SIZE))
-        .margin(40)
-        .x_label_area_size(40)
-        .y_label_area_size(40)
-        .build_cartesian_2d(x_limits.0..x_limits.1, y_limits.0..y_limits.1)
-        .unwrap();
-
-    chart
-        .configure_mesh()
-        .x_labels(10)
-        .y_labels(10)
-        .max_light_lines(4)
-        .x_label_offset(0)
-        .y_label_offset(0)
-        .label_style((FONT, LABEL_FONT_SIZE))
-        .draw()
-        .unwrap();
     
-    if limits.0 == limits.1 {
-        limits.1 += f64::EPSILON;
-    }
-
-    match cvt {
-        ControlVolumeType::Nodes => {
-            chart
-                .draw_series(values.iter().zip(0..).map(|(v, i)| {
-                    Polygon::new::<Vec<(f64, f64)>, RGBColor>(
-                        mesh.nodes.cv_nodes()[i]
-                            .iter()
-                            .map(|p| (p.x, p.y))
-                            .collect::<Vec<_>>(),
-                        ViridisRGB::get_color_normalized(*v, limits.0, limits.1).into(),
-                    )
-                }))
-                .unwrap();
-        }
-        ControlVolumeType::Cells => {
-            chart
-                .draw_series(values.iter().zip(0..).map(|(v, i)| {
-                    Polygon::new::<Vec<(f64, f64)>, RGBColor>(
-                        mesh.cells.neighboring_nodes()[i]
-                            .iter()
-                            .map(|node| {
-                                (mesh.nodes.centers()[*node].x, mesh.nodes.centers()[*node].y)
-                            })
-                            .collect::<Vec<_>>(),
-                        ViridisRGB::get_color_normalized(*v, limits.0, limits.1).into(),
-                    )
-                }))
-                .unwrap();
-        }
-    }
-    plot_root.present().unwrap();
 }

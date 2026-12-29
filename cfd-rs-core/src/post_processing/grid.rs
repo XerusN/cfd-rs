@@ -186,7 +186,7 @@ impl GridPostprocConfig {
 }
 
 /// https://docs.vtk.org/en/latest/vtk_file_formats/vtkxml_file_format.html#unstructuredgrid
-fn export_cell_centered<M: MeshCore>(
+pub fn export_cell_centered<M: MeshCore>(
     core: &SolverCore<M>,
     output_path: &Path,
     vars: &VariablesExtracted,
@@ -272,7 +272,7 @@ fn export_cell_centered<M: MeshCore>(
 
 /// https://docs.vtk.org/en/latest/vtk_file_formats/vtkxml_file_format.html#unstructuredgrid
 /// https://vtk.org/doc/nightly/html/vtkCellType_8h_source.html
-fn export_node_centered<M: MeshCore>(
+pub fn export_node_centered<M: MeshCore>(
     core: &SolverCore<M>,
     output_path: &Path,
     vars: &VariablesExtracted,
