@@ -313,11 +313,16 @@ fn plot_2d_image(
         None => limits_l.1 = min_max.1,
     }
 
-    pv.show(source)
+    let display = pv.show(source)
         .representation(Representation::SurfaceWithEdges)
-        .colormap(ColorMapPreset::Viridis)
-        .color_by_point(var.name())
-        .opacity(1.0)
+        .colormap(ColorMapPreset::Viridis);
+        
+    let display = match var.cvt() {
+        ControlVolumeType::Cells => display.color_by_cell(var.name()),
+        ControlVolumeType::Nodes => display.color_by_point(var.name()),
+    };
+    
+    display.opacity(1.0)
         .scalar_range(limits_l.0, limits_l.1);
 
     pv.render_png(image_path, 1920, (1920 as f64 * height_ratio) as u32)

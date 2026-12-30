@@ -42,6 +42,7 @@ use std::hash::Hash;
 // pub mod divergence_test2;
 // pub mod diffusion;
 pub mod poisson;
+pub mod poisson_cells;
 // pub mod simple;
 
 #[derive(Clone, Debug, PartialEq)]

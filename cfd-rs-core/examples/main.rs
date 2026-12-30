@@ -17,7 +17,12 @@ fn examples_default_logger(
                 message
             ))
         })
-        .level(level)
+        .level(log::LevelFilter::Warn)
+        .level_for("cfd_rs", level)
+        .level_for("cfd_rs_core", level)
+        .level_for("cfd_rs_utils", level)
+        .level_for("cfd_rs_mesh", level)
+        .level_for("nalgebra_sparse_linalg", level)
         // .chain(std::io::stdout())
         .chain(
             std::fs::OpenOptions::new()
