@@ -127,7 +127,7 @@ fn poisson() -> (Config, EquationsEnumConfig, VariablesEnumConfig) {
             grid::VariablesExtracted::All,
             OutputControl::new(true, true, Frequency::Iteration(1)),
         )),
-        OutputConfig::Plot(plot::PlotPostprocConfig::new("plots".to_owned(), plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()), dump, plot::VariablesExtracted::All, OutputControl::new(true, true, Frequency::None), None))
+        OutputConfig::Plot(plot::PlotPostprocConfig::new("plots".to_owned(), plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()), dump, grid::VariablesExtracted::All, OutputControl::new(true, true, Frequency::None), None))
     ];
 
     let schemes = EquationsEnumConfig {};
@@ -155,7 +155,10 @@ pub fn main() {
     let mesh = mesh(&config.geometry);
     let mut case = PoissonSolver::new(config, mesh, schemes, variables_config, UserFunctions {});
 
-    for _ in 0..10 {
+    for i in 0..10 {
+        if i == 9 {
+            case.core.final_iter();
+        }
         case.next_step();
         info!("Time: {:?}", case.core.time());
     }

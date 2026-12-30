@@ -5,25 +5,16 @@ use std::{
     ops::Deref,
     path::{Path, PathBuf},
 };
+use paraviz::prelude::*;
 
 use cfd_rs_utils::{
     control::{Frequency, OutputControl},
     mesh::assembled_mesh::{Mesh, MeshCore},
 };
 use log::debug;
-use nalgebra::DVector;
-use plotters::{
-    backend::BitMapBackend,
-    chart::ChartBuilder,
-    coord::Shift,
-    drawing::{DrawingArea, IntoDrawingArea},
-    element::Polygon,
-    style::{IntoTextStyle, RGBColor, WHITE, colors::colormaps::ViridisRGB},
-};
-use serde::de::value;
 
 use crate::{finite_volume::{
-    equation::variables::{ControlVolumeType, Dimension, Variable},
+    equation::variables::{ControlVolumeType, Variable},
     fields::Field,
     solvers::SolverCore,
 }, post_processing::grid::{VariablesExtracted, export_cell_centered}};
@@ -234,7 +225,6 @@ fn plot_2d<M: MeshCore>(
     directory: &Path,
     count: usize,
 ) {
-    
     let output_vars = match vars {
         VariablesExtracted::All => solver_core.fields_list(),
         VariablesExtracted::Some(vars) => {
@@ -247,27 +237,76 @@ fn plot_2d<M: MeshCore>(
             temp
         },
         VariablesExtracted::None => {
-            panic!("No variables for PlotPostprocType::Plane2D");
+            debug!("No variables for PlotPostprocType::Plane2D");
+            vec![]
         }
     };
     
     let temp_file = directory.join(PathBuf::from(format!("temp_plot_grid.vtu")));
     export_cell_centered(solver_core, &temp_file, vars).unwrap();
     
-    for var in vars {
-        let path = directory.join(PathBuf::from(format!("{}_{:06}.jpeg", var.name(), count)));
+    let mut pv = ParaViz::new();
+    let source = pv.open(&temp_file).unwrap();
+    let bounding_box = solver_core.mesh().bounding_box();
+    let height_ratio = (bounding_box.1.y - bounding_box.0.y).abs()/(bounding_box.1.x - bounding_box.0.x).abs();
+    pv_2d_settings(&mut pv, 1920);
+    for var in output_vars {
+        let image_path = directory.join(PathBuf::from(format!("{}_{:06}.jpeg", var.name(), count)));
+        plot_2d_image(&mut pv, source, var, &image_path, &(None, None), height_ratio);
     }
 }
 
-fn plot_field<M: MeshCore>(
-    plot_root: &DrawingArea<BitMapBackend, Shift>,
-    mesh: &Mesh<M>,
-    values: &DVector<f64>,
-    mut limits: (f64, f64),
-    cvt: &ControlVolumeType,
-    x_limits: (f64, f64),
-    y_limits: (f64, f64),
-    title: Option<&str>,
-) {
+fn pv_2d_settings(pv: &mut ParaViz, width: u32) {
+    pv.settings.edl_enabled = true;
+    pv.settings.msaa_samples = 4;
+    pv.settings.transparent_background = false;
+    pv.settings.show_axes_gizmo = true;
+    pv.camera_preset(CameraPreset::PosZ).unwrap();
+    pv.settings.lighting_enabled = false;
+    pv.settings.bg_top = [1.0, 1.0, 1.0];
+    pv.settings.bg_bottom = [1.0, 1.0, 1.0];
+    pv.camera.zoom(1.4);
+    pv.settings.show_scalar_bar = true;
     
+    let scalar_bar = &mut pv.settings.scalar_bar;
+    scalar_bar.horizontal = true;
+    scalar_bar.pos = Some([0.25, 1.]);
+    scalar_bar.size = [width as f32/2., 10.];
+    scalar_bar.font_scale = 10.;
+}
+
+fn plot_2d_image(
+    pv: &mut ParaViz,
+    source: NodeId,
+    var: &Variable,
+    image_path: &Path,
+    limits: &(Option<f64>, Option<f64>),
+    height_ratio: f64,
+) {
+    let min_max =  match var.cvt() {
+        ControlVolumeType::Nodes => {
+            pv.evaluate(source).unwrap().point_data().unwrap().get(var.name()).unwrap().range(None)
+        },
+        ControlVolumeType::Cells => {
+            pv.evaluate(source).unwrap().cell_data().unwrap().get(var.name()).unwrap().range(None)
+        },
+    };
+    let mut limits_l = (0., 0.);
+    match limits.0 {
+        Some(val) => limits_l.0 = val,
+        None => limits_l.0 = min_max.0,
+    }
+    match limits.1 {
+        Some(val) => limits_l.1 = val,
+        None => limits_l.1 = min_max.1,
+    }
+    
+    pv.show(source)
+        .representation(Representation::SurfaceWithEdges)
+        .colormap(ColorMapPreset::Viridis)
+        .color_by_point(var.name())
+        .opacity(1.0)
+        .scalar_range(limits_l.0, limits_l.1);
+    
+    pv.render_png(image_path, 1920, (1920 as f64 *height_ratio) as u32);
 }

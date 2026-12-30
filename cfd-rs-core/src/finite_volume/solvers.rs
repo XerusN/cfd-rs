@@ -30,8 +30,6 @@ use super::{
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use plotters::prelude::*;
-
 // pub mod burger;
 // pub mod convection_diffusion_test;
 // pub mod convection_test;
