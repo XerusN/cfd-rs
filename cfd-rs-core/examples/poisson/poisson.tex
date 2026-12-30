@@ -1,0 +1,43 @@
+\documentclass{beamer}
+
+\usepackage{subfiles}
+\usepackage{subcaption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\newcommand{\figsdir}{\subdir/dump/plots}
+
+
+\usetheme{Copenhagen}
+
+\title[cfd-rs: validation] %optional
+{cfd-rs: validation}
+
+\subtitle{Poisson solver}
+
+\author[XerusN] % (optional, for multiple authors)
+{XerusN}
+% {Xavier Noël\inst{1}}
+
+% \institute[LEGI] % (optional)
+% {
+%   \inst{1}%
+%   LEGI\\
+%   CNRS-INP-UGA\\
+%   Grenoble
+% }
+
+\date[Meeting] % (optional)
+{\today}
+
+\begin{document}
+
+%Once
+\newcommand{\subdir}{.}
+
+% ------------------------------------
+\frame{\titlepage}
+
+\renewcommand{\subdir}{./test_1}
+\subfile{\subdir/main.tex}
+
+\end{document}

@@ -1,0 +1,51 @@
+\documentclass[../poisson.tex]{subfiles}
+
+\providecommand{\subdir}{.}
+\usetheme{Copenhagen}
+
+\begin{document}
+
+    \begin{frame}
+
+        \frametitle{Test 1}
+        \framesubtitle{Setup}
+        
+        \begin{itemize}
+            \item Poisson solver
+            \item Default numerics
+            \item Node centered
+            \item Square regular mesh ($50 \times 50$)
+            \item Neumann no flux on top and bottom
+            \item Dirichlet $T = 1$ on the left
+            \item Dirichlet $T = 2$ on the right
+            \item Init with $T = x+y$
+        \end{itemize}
+        
+    \end{frame}
+    
+    \begin{frame}
+        
+        \frametitle{Test 1}
+        \framesubtitle{Results}
+        
+        \begin{figure}[ht!]
+            \centering
+            \begin{subfigure}[c]{0.45\textwidth}
+                \centering
+                \includegraphics[width = \textwidth]{\figsdir/T_000001.jpeg}
+                \caption{$T$}%
+                \label{fig:test_1:results:t}
+            \end{subfigure}
+            \hfill
+            \begin{subfigure}[c]{0.45\textwidth}
+                \centering
+                \includegraphics[width = \textwidth]{\figsdir/Grad_T_000001.jpeg}
+                \caption{$\nabla T$}%
+                \label{fig:test_1:results:grad_t}
+            \end{subfigure}
+            \caption{Results}%
+            \label{fig:test_1:results}
+        \end{figure}
+    \end{frame}
+        
+\end{document}

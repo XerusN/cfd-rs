@@ -9,12 +9,11 @@ use cfd_rs::{
         },
         mesh::mesh,
         solvers::{
-            EquationsEnumConfigTrait, VariablesEnumConfigTrait, poisson::{Config, MainEquations, MainVariables, PoissonSolver, PoissonUserFunctions}
+            poisson::{Config, MainEquations, MainVariables, PoissonSolver, PoissonUserFunctions},
+            EquationsEnumConfigTrait, VariablesEnumConfigTrait,
         },
     },
-    post_processing::{
-        OutputConfig, grid, plot
-    },
+    post_processing::{grid, plot, OutputConfig},
 };
 use cfd_rs_utils::control::{clear_dump_folder, Frequency, OutputControl};
 use log::{debug, info, trace, warn, LevelFilter};
@@ -127,7 +126,14 @@ fn poisson() -> (Config, EquationsEnumConfig, VariablesEnumConfig) {
             grid::VariablesExtracted::All,
             OutputControl::new(true, true, Frequency::Iteration(1)),
         )),
-        OutputConfig::Plot(plot::PlotPostprocConfig::new("plots".to_owned(), plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()), dump, grid::VariablesExtracted::All, OutputControl::new(true, true, Frequency::None), None))
+        OutputConfig::Plot(plot::PlotPostprocConfig::new(
+            "plots".to_owned(),
+            plot::PlotPostprocType::Plane2D(plot::Plane2DConfig::default()),
+            dump,
+            grid::VariablesExtracted::All,
+            OutputControl::new(true, true, Frequency::None),
+            None,
+        )),
     ];
 
     let schemes = EquationsEnumConfig {};
@@ -162,6 +168,4 @@ pub fn main() {
         case.next_step();
         info!("Time: {:?}", case.core.time());
     }
-
-    // case.core.plot_2d()
 }

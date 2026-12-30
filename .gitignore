@@ -1,1 +1,7 @@
 /target
+**/*.log
+**/*.nav
+**/*.snm
+**/*.toc
+**/*.pdf
+**/*.out

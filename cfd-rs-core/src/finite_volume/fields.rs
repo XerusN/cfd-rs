@@ -69,21 +69,24 @@ impl Vector2Field {
         );
         let n = x.values().len();
         let mag = DVector::zeros(n);
-        Self {x, y, mag: RefCell::new(mag)}
+        Self {
+            x,
+            y,
+            mag: RefCell::new(mag),
+        }
     }
-    
+
     pub fn compute_mag<'a>(&'a self) -> Ref<'a, DVector<f64>> {
-        
         {
             let mut mag = self.mag.borrow_mut();
             let x = self.x.values();
             let y = self.y.values();
-            
+
             for i in 0..mag.len() {
                 mag[i] = x[i].powi(2) + y[i].powi(2);
             }
         }
-        
+
         self.mag.borrow()
     }
 }
@@ -99,8 +102,6 @@ pub struct ScalarField {
     cvt: ControlVolumeType,
     gradient_config: GradientMethods,
 }
-
-
 
 impl ScalarField {
     pub fn new<M: MeshCore, I: InitFunctionsTrait>(

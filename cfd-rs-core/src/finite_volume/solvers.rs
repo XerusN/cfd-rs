@@ -12,7 +12,11 @@ use cfd_rs_utils::mesh::assembled_mesh::{Mesh, MeshCore};
 
 use crate::{
     finite_volume::{
-        boundary::BoundaryCondition, config::{GradientConfig, InitFunctionsTrait, SchemesConfig}, equation::{Component, operations::Op}, fields::Vector2Field, gradients::GradientMethods
+        boundary::BoundaryCondition,
+        config::{GradientConfig, InitFunctionsTrait, SchemesConfig},
+        equation::{operations::Op, Component},
+        fields::Vector2Field,
+        gradients::GradientMethods,
     },
     post_processing::OutputConfig,
 };
